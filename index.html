@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#f4a85a" />
+    <meta name="description" content="Solara — a sunny open-world arcade driving game in your browser." />
+    <title>SOLARA — Open-World Driving</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101f2a'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%23ffb347'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23fff3c4'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="game-root" aria-label="Solara 3D world"></div>
+    <div id="flash" aria-hidden="true"></div>
+    <div id="world-labels" class="hidden" aria-hidden="true"></div>
+
+    <div id="hud" class="hidden" aria-hidden="true">
+      <div class="hud-top-left">
+        <div class="hud-brand">SOLARA<span class="brand-dot"></span></div>
+        <div class="hud-sub">
+          <span id="session-clock">00:00</span><span class="dot">·</span><span id="board-count">0/24 boards</span>
+        </div>
+      </div>
+
+      <div class="hud-top-right" role="group" aria-label="Game controls">
+        <button id="reset-btn" class="icon-btn" type="button" title="Reset to road (R)" aria-label="Reset to road">
+          <svg viewBox="0 0 24 24" class="icon" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" />
+          </svg>
+          <span class="btn-label">Reset</span>
+        </button>
+        <button id="mute-btn" class="icon-btn sound-btn" type="button" title="Mute (M)" aria-label="Mute sound" aria-pressed="false">
+          <svg viewBox="0 0 24 24" class="icon sound-on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none" />
+            <path d="M16.5 8.5a5 5 0 0 1 0 7" /><path d="M19 6a8.5 8.5 0 0 1 0 12" />
+          </svg>
+          <svg viewBox="0 0 24 24" class="icon sound-off" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none" />
+            <path d="M17 9l5 6M22 9l-5 6" />
+          </svg>
+        </button>
+        <button id="pause-btn" class="icon-btn" type="button" title="Pause (Esc)" aria-label="Pause">
+          <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+            <rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
+            <rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="objective" class="glass">
+        <div class="obj-arrow-wrap">
+          <svg id="obj-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2 20.5 21.2 12 16.8 3.5 21.2Z" /></svg>
+        </div>
+        <div class="obj-text">
+          <div id="obj-label">FREE ROAM · NEXT EVENT</div>
+          <div id="obj-title">Costa Sprint</div>
+          <div id="obj-sub">Follow the arrow</div>
+        </div>
+        <div class="obj-progress-track"><div id="obj-progress"></div></div>
+      </div>
+
+      <div id="zone-chip" class="glass">
+        <span class="zone-dot"></span><span id="zone-chip-text"></span>
+      </div>
+
+      <div id="minimap-wrap">
+        <canvas id="minimap" width="400" height="400" aria-label="Minimap"></canvas>
+        <span class="minimap-n">N</span>
+        <span id="minimap-range" class="minimap-range">260 m</span>
+      </div>
+
+      <div id="speedo" aria-label="Speedometer">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="gaugeGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#ffe08a" />
+              <stop offset="55%" stop-color="#ffb347" />
+              <stop offset="100%" stop-color="#ff6b4a" />
+            </linearGradient>
+          </defs>
+          <circle cx="100" cy="100" r="96" class="gauge-ring" />
+          <circle cx="100" cy="100" r="78" class="gauge-bg" stroke-dasharray="367.6 490.1" transform="rotate(135 100 100)" />
+          <circle id="speed-arc" cx="100" cy="100" r="78" class="gauge-arc" stroke-dasharray="0 490.1" transform="rotate(135 100 100)" />
+          <g id="gauge-ticks"></g>
+          <line id="gauge-needle" x1="100" y1="100" x2="100" y2="44" transform="rotate(225 100 100)" />
+          <circle cx="100" cy="100" r="8" class="gauge-hub" />
+        </svg>
+        <div class="speedo-center"><span id="gear-value">N</span></div>
+        <div class="speedo-readout">
+          <span id="speed-value">0</span>
+          <span class="speedo-unit">km/h</span>
+        </div>
+      </div>
+
+      <div id="controls-hint" aria-hidden="true">
+        <span><b>W A S D</b> / arrows drive</span>
+        <span><b>Space</b> handbrake</span>
+        <span><b>R</b> reset</span>
+        <span><b>E</b> start event</span>
+        <span><b>Esc</b> pause</span>
+      </div>
+
+      <button id="event-prompt" class="btn btn-primary prompt" type="button">
+        <span class="prompt-key">E</span><span id="prompt-text">Start Costa Sprint</span>
+      </button>
+
+      <div id="touch-controls" aria-label="Touch driving controls">
+        <div class="touch-steer">
+          <button class="touch-btn steer" data-control="left" type="button" aria-label="Steer left">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <button class="touch-btn steer" data-control="right" type="button" aria-label="Steer right">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+        </div>
+        <div class="touch-pedals">
+          <button class="touch-btn handbrake" data-control="handbrake" type="button" aria-label="Handbrake drift"><span>DRIFT</span></button>
+          <button class="touch-btn brake" data-control="brake" type="button" aria-label="Brake and reverse"><span>BRAKE</span></button>
+          <button class="touch-btn gas" data-control="gas" type="button" aria-label="Accelerate"><span>GAS</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-stack" aria-live="polite"></div>
+
+    <div id="countdown" class="hidden" aria-live="assertive">
+      <div id="countdown-label">GET READY</div>
+      <div id="countdown-value">3</div>
+    </div>
+
+    <section id="title-screen" class="screen">
+      <div class="title-content">
+        <div class="title-kicker"><span class="kicker-line"></span>OPEN-WORLD DRIVING · COSTA DORADA</div>
+        <h1 class="title-logo" aria-label="Solara">SOLARA</h1>
+        <p class="title-tagline">Sun, sea and a road that never ends.</p>
+        <p class="title-blurb">
+          Drop into a solar-orange GT and tear along the coast. Smash solar boards, hunt radar
+          records and race three events across town, highway and shore.
+        </p>
+        <div class="title-actions">
+          <button id="drive-btn" class="btn btn-primary btn-drive" type="button">
+            <span class="drive-icon" aria-hidden="true">▶</span> DRIVE
+          </button>
+          <div class="title-quickkeys">
+            <span><b>WASD</b> drive</span><span><b>Space</b> drift</span><span><b>R</b> reset</span><span><b>Esc</b> pause</span>
+          </div>
+        </div>
+        <div class="title-progress" aria-label="Saved progress">
+          <div class="tp-item"><span class="tp-num" id="title-boards">0 / 24</span><span class="tp-label">Solar boards</span></div>
+          <div class="tp-item"><span class="tp-num" id="title-events">0 / 3</span><span class="tp-label">Race bests</span></div>
+          <div class="tp-item"><span class="tp-num" id="title-radars">0 / 2</span><span class="tp-label">Radar records</span></div>
+          <div class="tp-item"><span class="tp-num" id="title-zones">0 / 1</span><span class="tp-label">Speed zone</span></div>
+        </div>
+        <div class="title-mobile-hint">Touch controls appear when you drive: steer on the left, gas, brake and drift on the right.</div>
+      </div>
+      <div class="title-footer">FREE ROAM IS ALWAYS OPEN · PROGRESS SAVES IN THIS BROWSER</div>
+    </section>
+
+    <div id="finish-panel" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="finish-title">
+      <div class="modal-card finish-card">
+        <div class="modal-kicker">EVENT COMPLETE</div>
+        <h2 id="finish-title">Costa Sprint</h2>
+        <div id="finish-time" class="finish-time">00:00.00</div>
+        <div id="finish-best" class="finish-best new">NEW BEST TIME</div>
+        <div class="finish-actions">
+          <button id="finish-again" class="btn btn-primary" type="button">Race again</button>
+          <button id="finish-free" class="btn btn-ghost" type="button">Free roam</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pause-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="modal-card pause-card">
+        <div class="modal-kicker">PAUSED</div>
+        <h2 id="pause-title">Take a breather.</h2>
+        <p class="pause-sub">The coast is not going anywhere.</p>
+        <div class="pause-actions">
+          <button id="resume-btn" class="btn btn-primary" type="button">Resume</button>
+          <div class="pause-grid">
+            <button id="pause-reset-btn" class="btn btn-ghost" type="button">Reset to road</button>
+            <button id="pause-restart-btn" class="btn btn-ghost hidden" type="button">Restart event</button>
+            <button id="pause-exit-btn" class="btn btn-ghost hidden" type="button">Exit event</button>
+            <button id="pause-mute-btn" class="btn btn-ghost" type="button">Sound: On</button>
+          </div>
+          <button id="pause-title-btn" class="btn btn-text" type="button">Back to title</button>
+        </div>
+        <div id="graphics-info" class="graphics-info"></div>
+      </div>
+    </div>
+
+    <div id="fatal" class="hidden" role="alert"></div>
+    <noscript>Solara needs JavaScript and WebGL to run.</noscript>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
